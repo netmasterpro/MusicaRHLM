@@ -1,1 +1,610 @@
-<!DOCTYPE html><html><head><meta charset='utf-8'><title>Salva Nuestro Amor</title><link rel='stylesheet' href='style.css'></head><body><canvas id='gameCanvas'></canvas><script src='player.js'></script><script src='enemies.js'></script><script src='powerups.js'></script><script src='boss.js'></script><script src='script.js'></script></body></html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music RHLM - PWA Edition</title>
+    <link rel="manifest" href="manifest.json">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;600;700;900&display=swap" rel="stylesheet">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#030305">
+
+    <style>
+        :root {
+            --bg-dark: #030305;
+            --bg-card: #0b0b11;
+            --red-neon: #ff0022;
+            --red-glow: rgba(255, 0, 34, 0.5);
+            --red-glow-soft: rgba(255, 0, 34, 0.15);
+            --pink-heart: #ff2a6d;
+            --text-main: #ffffff;
+            --text-muted: #64748b;
+            --neon-border: rgba(255, 0, 34, 0.25);
+            --device-neon: #00f0ff;
+            --device-glow: rgba(0, 240, 255, 0.4);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Urbanist', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: var(--text-main); overflow: hidden; height: 100vh; position: relative; }
+
+        .hearts-bg { position: absolute; width: 100%; height: 100%; top: 0; left: 0; overflow: hidden; z-index: 1; pointer-events: none; }
+        .heart { position: absolute; bottom: -20px; color: var(--pink-heart); font-size: 14px; opacity: 0.6; filter: drop-shadow(0 0 5px var(--pink-heart)); animation: floatUp 8s linear infinite; }
+        
+        @keyframes floatUp {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(-105vh) translateX(50px) rotate(360deg); opacity: 0; }
+        }
+
+        .app-container { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; max-width: 480px; margin: 0 auto; background: rgba(3, 3, 5, 0.88); backdrop-filter: blur(15px); position: relative; z-index: 2; border-left: 1px solid #14141f; border-right: 1px solid #14141f; box-shadow: 0 0 50px rgba(0,0,0,0.8); }
+
+        header { padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-bottom: 1px solid rgba(255, 0, 34, 0.15); background: linear-gradient(to bottom, rgba(255,0,34,0.05), transparent); position: relative; }
+        header::after { content: ''; position: absolute; bottom: -1px; left: 10%; width: 80%; height: 1px; background: linear-gradient(90deg, transparent, var(--red-neon), transparent); filter: drop-shadow(0 0 4px var(--red-neon)); }
+        
+        .logo { font-weight: 900; font-size: 26px; letter-spacing: 2px; text-transform: uppercase; color: #fff; text-shadow: 0 0 12px var(--red-glow); }
+        .logo span { color: var(--red-neon); text-shadow: 0 0 15px var(--red-neon); }
+        .subtitle { font-size: 13px; color: var(--pink-heart); font-weight: 700; letter-spacing: 1px; margin-top: -2px; text-shadow: 0 0 8px rgba(255,42,109,0.4); }
+        .dedication { font-size: 11px; color: #fff; font-weight: 700; background: linear-gradient(135deg, var(--red-neon), var(--pink-heart)); padding: 4px 12px; border-radius: 20px; box-shadow: 0 0 12px var(--red-glow); margin-top: 4px; border: 1px solid rgba(255,255,255,0.1); }
+
+        .view-port { padding: 20px; overflow-y: auto; padding-bottom: 40px; }
+        .view-section h2 { font-size: 17px; font-weight: 900; letter-spacing: 0.5px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; color: #fff; text-transform: uppercase; }
+        .view-section h2 i { color: var(--red-neon); filter: drop-shadow(0 0 5px var(--red-neon)); }
+        .hidden { display: none !important; }
+
+        .device-upload-box { background: rgba(0, 240, 255, 0.03); border: 1px dashed var(--device-neon); border-radius: 16px; padding: 20px; text-align: center; margin-bottom: 25px; box-shadow: 0 0 15px rgba(0, 240, 255, 0.05); }
+        .device-upload-box h3 { font-size: 15px; color: #fff; margin-bottom: 6px; font-weight: 700; }
+        .device-upload-box p { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; }
+        .btn-upload { background: var(--device-neon); color: #000; font-weight: 800; font-size: 12px; padding: 8px 18px; border-radius: 25px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; box-shadow: 0 0 10px var(--device-glow); border: none; text-transform: uppercase; }
+        
+        .song-row.device-track { border-color: rgba(0, 240, 255, 0.2); }
+        .song-row.device-track:active { background: rgba(0, 240, 255, 0.08); border-color: var(--device-neon); box-shadow: 0 0 15px var(--device-glow); transform: translateX(2px); }
+        .song-row.device-track .play-row-icon { color: var(--device-neon); filter: drop-shadow(0 0 4px var(--device-neon)); }
+
+        .grid-albums { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .card-album { background: linear-gradient(145deg, #11111a, #07070b); border-radius: 18px; padding: 12px; border: 1px solid var(--neon-border); cursor: pointer; transition: all 0.3s ease; }
+        .card-album:active { transform: scale(0.96); border-color: var(--red-neon); box-shadow: 0 0 15px var(--red-glow-soft); }
+        .cover-album { width: 100%; aspect-ratio: 1; border-radius: 14px; background-color: #151522; background-size: cover; background-position: center; margin-bottom: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); }
+        .card-album h3 { font-size: 14px; font-weight: 800; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #f1f5f9; }
+        .card-album p { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+
+        .song-row { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(17, 17, 26, 0.6); border-radius: 14px; margin-bottom: 8px; cursor: pointer; border: 1px solid var(--neon-border); transition: all 0.2s ease; }
+        .song-row:active { background: rgba(255, 0, 34, 0.08); border-color: var(--red-neon); box-shadow: 0 0 15px var(--red-glow-soft); transform: translateX(2px); }
+        .song-cover-mini { width: 44px; height: 44px; border-radius: 10px; background-size: cover; background-position: center; }
+        .song-details { flex: 1; min-width: 0; }
+        .song-details h4 { font-size: 14px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .song-details p { font-size: 11px; color: var(--text-muted); font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .play-row-icon { color: var(--red-neon); font-size: 20px; filter: drop-shadow(0 0 4px var(--red-neon)); }
+
+        .bar-player { background: linear-gradient(to top, #06060a, #0e0e16); padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid rgba(255,0,34,0.25); border-radius: 20px 20px 0 0; cursor: pointer; box-shadow: 0 -10px 35px rgba(0,0,0,0.8); }
+        .bar-info { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; }
+        .bar-cover { width: 46px; height: 46px; border-radius: 10px; background-size: cover; background-position: center; box-shadow: 0 0 10px var(--red-glow); }
+        .bar-text h4 { font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-text p { font-size: 11px; color: var(--red-neon); font-weight: 700; text-transform: uppercase; margin-top: 1px; }
+        
+        .bar-controls { display: flex; align-items: center; gap: 16px; color: #fff; }
+        .bar-controls i { font-size: 22px; cursor: pointer; }
+        .btn-play-mini { width: 38px; height: 38px; background: var(--red-neon); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; box-shadow: 0 0 12px var(--red-neon); }
+
+        .tab-menu { display: flex; justify-content: space-around; padding: 12px 0; background: #030305; border-top: 1px solid #0f0f16; }
+        .tab-item { text-align: center; color: var(--text-muted); cursor: pointer; flex: 1; }
+        .tab-item i { font-size: 20px; }
+        .tab-item p { font-size: 10px; font-weight: 800; margin-top: 2px; }
+        .tab-item.active { color: var(--red-neon); filter: drop-shadow(0 0 3px var(--red-neon)); }
+        .tab-item.active-device { color: var(--device-neon); filter: drop-shadow(0 0 3px var(--device-neon)); }
+
+        .full-player { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at center, #0e0407 0%, #030305 100%); z-index: 99; padding: 30px; display: flex; flex-direction: column; justify-content: space-between; transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        .full-player.open { transform: translateY(0); }
+        .full-header { display: flex; justify-content: space-between; align-items: center; color: var(--text-muted); }
+        .full-header i { font-size: 26px; color: #fff; }
+        
+        .full-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 25px; }
+        .giant-cover { width: 80%; aspect-ratio: 1; border-radius: 20px; background-size: cover; background-position: center; box-shadow: 0 20px 40px rgba(0,0,0,0.6); border: 2px solid rgba(255,0,34,0.3); }
+        .giant-cover.playing { animation: pulseCover 3s infinite alternate ease-in-out; border-color: var(--red-neon); box-shadow: 0 0 35px var(--red-glow); }
+        @keyframes pulseCover { 0% { transform: scale(1); } 100% { transform: scale(1.03); } }
+
+        .full-meta { text-align: center; width: 100%; }
+        .full-meta h3 { font-size: 22px; font-weight: 900; color: #fff; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .full-meta p { font-size: 13px; color: var(--red-neon); font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+
+        .slider-progress { width: 100%; height: 5px; background: #161622; border-radius: 10px; outline: none; -webkit-appearance: none; margin-bottom: 8px; cursor: pointer; }
+        .slider-progress::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px var(--red-neon); border: 2px solid var(--red-neon); }
+        .time-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); font-weight: 700; }
+
+        .full-controls { display: flex; align-items: center; justify-content: center; gap: 30px; }
+        .full-controls i { font-size: 26px; color: #f8fafc; cursor: pointer; }
+        .btn-play-giant { width: 68px; height: 68px; background: #fff; color: #000; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 32px; border: none; }
+
+        .btn-back-detail { font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 15px; color: var(--red-neon); }
+    </style>
+</head>
+<body>
+
+    <div class="hearts-bg" id="hearts-layer"></div>
+
+    <div class="app-container">
+        <header>
+            <div class="brand-box">
+                <div class="logo">Music <span>RHLM</span></div>
+                <div class="subtitle">Mi osito de uva ❤️</div>
+            </div>
+            <div class="dedication">Para Nayeli ❤️</div>
+        </header>
+
+        <div class="view-port">
+            <div id="v-home" class="view-section">
+                <h2><i class="ri-music-2-fill"></i> Todas las Canciones (A - Z)</h2>
+                <div id="list-global-alphabetical"></div>
+            </div>
+
+            <div id="v-albums" class="view-section hidden">
+                <h2><i class="ri-disc-fill"></i> Álbumes de Estudio</h2>
+                <div class="grid-albums" id="box-albums"></div>
+            </div>
+
+            <div id="v-device" class="view-section hidden">
+                <div class="device-upload-box">
+                    <i class="ri-folder-music-fill" style="font-size: 36px; color: var(--device-neon); display:block; margin-bottom:8px;"></i>
+                    <h3>Tu Música Local</h3>
+                    <p>Carga las canciones de tu almacenamiento para ordenarlas alfabéticamente.</p>
+                    <button class="btn-upload" onclick="triggerDeviceInput()">
+                        <i class="ri-add-circle-fill"></i> Buscar Canciones
+                    </button>
+                    <input type="file" id="device-file-input" multiple accept="audio/*" style="display: none;" onchange="loadDeviceFiles(event)">
+                </div>
+                <h2 style="color: var(--device-neon)"><i class="ri-phone-find-fill" style="color: var(--device-neon)"></i> Tu Música (A - Z)</h2>
+                <div id="list-device-tracks">
+                    <p style="text-align:center; color:var(--text-muted); font-size:13px; margin-top:15px;">No hay canciones cargadas aún.</p>
+                </div>
+            </div>
+
+            <div id="v-detail" class="view-section hidden">
+                <div class="btn-back-detail" onclick="changeTab('albums')"><i class="ri-arrow-left-s-line"></i> Volver</div>
+                <h2 id="lbl-album-title">Nombre del álbum</h2>
+                <div id="list-album-tracks" style="margin-top: 10px;"></div>
+            </div>
+        </div>
+
+        <div class="bar-player" onclick="openFullPlayer()">
+            <div class="bar-info">
+                <div class="bar-cover" id="mini-cover"></div>
+                <div class="bar-text">
+                    <h4 id="mini-title">Ninguna pista</h4>
+                    <p id="mini-album">Anuel AA</p>
+                </div>
+            </div>
+            <div class="bar-controls" onclick="event.stopPropagation();">
+                <i class="ri-skip-back-mini-fill" onclick="playPrev()"></i>
+                <div class="btn-play-mini" onclick="togglePlay()"><i class="ri-play-fill" id="mini-icon-play"></i></div>
+                <i class="ri-skip-forward-mini-fill" onclick="playNext()"></i>
+            </div>
+        </div>
+
+        <nav class="tab-menu">
+            <div class="tab-item active" id="tab-home" onclick="changeTab('home')">
+                <i class="ri-heart-3-fill"></i>
+                <p>INICIO</p>
+            </div>
+            <div class="tab-item" id="tab-albums" onclick="changeTab('albums')">
+                <i class="ri-disc-fill"></i>
+                <p>ÁLBUMES</p>
+            </div>
+            <div class="tab-item" id="tab-device" onclick="changeTab('device')">
+                <i class="ri-smartphone-fill"></i>
+                <p>MI CELULAR</p>
+            </div>
+        </nav>
+    </div>
+
+    <div class="full-player" id="player-spotify">
+        <div class="full-header">
+            <i class="ri-arrow-down-s-line" onclick="closeFullPlayer()"></i>
+            <span style="font-weight:800; font-size:11px; letter-spacing:1.5px;">REPRODUCIENDO</span>
+            <i class="ri-more-2-fill"></i>
+        </div>
+
+        <div class="full-body">
+            <div class="giant-cover" id="giant-cover"></div>
+            <div class="full-meta">
+                <h3 id="giant-title">Título de la Canción</h3>
+                <p id="giant-album">Álbum Correspondiente</p>
+            </div>
+        </div>
+
+        <div class="full-footer">
+            <div style="width: 100%; margin-bottom: 20px;">
+                <input type="range" class="slider-progress" id="track-slider" value="0" min="0" max="100" oninput="seekTrack()">
+                <div class="time-labels">
+                    <span id="lbl-time-current">0:00</span>
+                    <span id="lbl-time-total">0:00</span>
+                </div>
+            </div>
+
+            <div class="full-controls">
+                <i class="ri-shuffle-line" style="color:var(--text-muted)"></i>
+                <i class="ri-skip-back-fill" onclick="playPrev()" style="font-size:32px;"></i>
+                <div class="btn-play-giant" onclick="togglePlay()"><i class="ri-play-fill" id="giant-icon-play"></i></div>
+                <i class="ri-skip-forward-fill" onclick="playNext()" style="font-size:32px;"></i>
+                <i class="ri-repeat-line" style="color:var(--text-muted)"></i>
+            </div>
+        </div>
+    </div>
+
+    <audio id="audio-engine"></audio>
+
+    <script>
+        // ARCHIVOS SUELTOS EN LA RAÍZ (SIN CARPETAS)
+        let currentTracklist = [
+            // 1. Real Hasta la Muerte (2018)
+            { id: "rhlm-1", title: "Na' Nuevo", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Na_ Nuevo (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-2", title: "Quiere Beber", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Quiere Beber (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-3", title: "Hipócrita (feat. Zion)", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Hipócrita (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-4", title: "Modo de Avión", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Modo de Avión (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-5", title: "Bandolera", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Bandolera (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-6", title: "Pensando en Ti (feat. Wisin)", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Pensando En Ti (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-7", title: "Brindemos (feat. Ozuna)", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Brindemos (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-8", title: "Espina", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Espina (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-9", title: "Tú No Lo Amas", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Tú No Lo Amas (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-10", title: "Naturaleza", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Naturaleza (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-11", title: "Yeezy (feat. Ñengo Flow)", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Yeezy (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+            { id: "rhlm-12", title: "Te Necesito", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Te Necesito (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
+
+            // 2. Emmanuel (2020)
+            { id: "em-1", title: "No Llores Mujer (feat. Travis Barker)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-2", title: "Somos o No Somos", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-3", title: "Reggaetonera", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-4", title: "Jangueo (feat. Tego Calderón)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-5", title: "Hasta Que Dios Diga (feat. Bad Bunny)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-6", title: "Narcos", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-7", title: "Fútbol & Rumba (feat. Enrique Iglesias)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-8", title: "Que Se Joda (feat. Farruko & Zion)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-9", title: "Ferrari (feat. Lil Wayne)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-10", title: "El Manual", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-11", title: "Antes y Después", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-12", title: "¿Los Hombres No Lloran?", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-13", title: "Así Soy Yo (feat. Bad Bunny)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-14", title: "El Problema", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-15", title: "Bandido (feat. Mariah Angeliq)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-16", title: "Rifles Rusos (feat. Tego Calderón)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-17", title: "Mi Vieja", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-18", title: "Nubes Negras", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-19", title: "Tocándote", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-20", title: "Estrés Postraumático", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-21", title: "Secreto (feat. KAROL G)", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+            { id: "em-22", title: "China", album: "Emmanuel (2020)", file: "", cover: "album2.jpg", type: "server" },
+
+            // 3. Los Dioses (2021)
+            { id: "ld-1", title: "Los Dioses", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-2", title: "100", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-3", title: "Antes", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-4", title: "Dime Tú", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-5", title: "RD", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-6", title: "Nena Buena", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-7", title: "Contra el Mundo", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-8", title: "Perreo", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-9", title: "Perfecto", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-10", title: "La María", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-11", title: "Nunca", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+            { id: "ld-12", title: "Municiones", album: "Los Dioses (2021)", file: "", cover: "album3.jpg", type: "server" },
+
+            // 4. Las Leyendas Nunca Mueren (2021)
+            { id: "lnm-1", title: "Real Hasta la Muerte", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-2", title: "North Carolina", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-3", title: "1942", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-4", title: "Rick Flair", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-5", title: "Conectao", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-6", title: "Súbelo", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-7", title: "Leyenda", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-8", title: "Llorando en un Ferrari", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-9", title: "Esa Cruz", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-10", title: "Goteo", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-11", title: "Una Palabra", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-12", title: "Dictadura", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-13", title: "Mi Voz Cuesta Millones", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-14", title: "Las Leyendas Nunca Mueren", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+            { id: "lnm-15", title: "Última Canción", album: "Las Leyendas Nunca Mueren (2021)", file: "", cover: "album4.jpg", type: "server" },
+
+            // 5. LLNM2 (2022)
+            { id: "lnm2-1", title: "Brrr", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-2", title: "Borracha & Loca", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-3", title: "Vibra (feat. David Guetta)", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-4", title: "La Máquina", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-5", title: "Hoodie (feat. Bryant Myers)", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-6", title: "Si Yo Me Muero (feat. Mvsis)", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-7", title: "Sufro (feat. Kodak Black)", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-8", title: "Las Jordans", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-9", title: "Wakanda", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-10", title: "Somo Así", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+            { id: "lnm2-11", title: "La 23", album: "LLNM2 (2022)", file: "", cover: "album5.jpg", type: "server" },
+
+            // 6. Real Hasta la Muerte 2 (2026)
+            { id: "rhlm2-1", title: "Razones (feat. Ozuna)", album: "Real Hasta la Muerte 2 (2026)", file: "", cover: "album6.jpg", type: "server" },
+            { id: "rhlm2-2", title: "Tócate y Mójate", album: "Real Hasta la Muerte 2 (2026)", file: "", cover: "album6.jpg", type: "server" },
+            { id: "rhlm2-3", title: "Bye Baby", album: "Real Hasta la Muerte 2 (2026)", file: "", cover: "album6.jpg", type: "server" },
+            { id: "rhlm2-4", title: "Inmorales", album: "Real Hasta la Muerte 2 (2026)", file: "", cover: "album6.jpg", type: "server" },
+            { id: "rhlm2-5", title: "Adictiva", album: "Real Hasta la Muerte 2 (2026)", file: "", cover: "album6.jpg", type: "server" }
+        ];
+
+        const staticAlbums = [
+            { title: "Real Hasta la Muerte (2018)", cover: "album1.jpg" },
+            { title: "Emmanuel (2020)", cover: "album2.jpg" },
+            { title: "Los Dioses (2021)", cover: "album3.jpg" },
+            { title: "Las Leyendas Nunca Mueren (2021)", cover: "album4.jpg" },
+            { title: "LLNM2 (2022)", cover: "album5.jpg" },
+            { title: "Real Hasta la Muerte 2 (2026)", cover: "album6.jpg" }
+        ];
+
+        let localDeviceTracks = [];
+        let pointer = 0;
+        let activePlay = false;
+        let activeScope = "all"; 
+
+        const coreAudio = document.getElementById('audio-engine');
+        const slider = document.getElementById('track-slider');
+
+        window.onload = () => {
+            generateHearts();
+            buildGlobalHome();
+            buildAlbumsGrid();
+            setupMediaSession();
+            mountSong(0, false);
+        };
+
+        function generateHearts() {
+            const layer = document.getElementById('hearts-layer');
+            for (let i = 0; i < 15; i++) {
+                let heart = document.createElement('i');
+                heart.className = 'ri-heart-fill heart';
+                heart.style.left = Math.random() * 100 + 'vw';
+                heart.style.animationDelay = Math.random() * 5 + 's';
+                layer.appendChild(heart);
+            }
+        }
+
+        function buildGlobalHome() {
+            const box = document.getElementById('list-global-alphabetical');
+            box.innerHTML = '';
+            let alphabetizedList = [...currentTracklist].sort((a, b) => a.title.localeCompare(b.title));
+            alphabetizedList.forEach(track => {
+                box.appendChild(createSongRow(track, 'all'));
+            });
+        }
+
+        function buildAlbumsGrid() {
+            const grid = document.getElementById('box-albums');
+            staticAlbums.forEach(alb => {
+                let total = currentTracklist.filter(t => t.album === alb.title).length;
+                let div = document.createElement('div');
+                div.className = 'card-album';
+                div.innerHTML = `
+                    <div class="cover-album" style="background-image:url('${alb.cover}')"></div>
+                    <h3>${alb.title}</h3>
+                    <p>${total} Canciones</p>
+                `;
+                div.onclick = () => openAlbumDetails(alb.title);
+                grid.appendChild(div);
+            });
+        }
+
+        function createSongRow(track, scope, localIdx = 0) {
+            let row = document.createElement('div');
+            row.className = `song-row ${scope === 'device' ? 'device-track' : ''}`;
+            row.innerHTML = `
+                <div class="song-cover-mini" style="background-image:url('${track.cover}')"></div>
+                <div class="song-details">
+                    <h4>${track.title}</h4>
+                    <p>${track.album}</p>
+                </div>
+                <i class="ri-play-circle-fill play-row-icon"></i>
+            `;
+            row.onclick = () => {
+                if(scope === 'device') {
+                    activeScope = "device";
+                    pointer = localIdx;
+                    mountLocalSong(pointer);
+                } else {
+                    activeScope = "all";
+                    let idx = currentTracklist.findIndex(t => t.id === track.id);
+                    mountSong(idx, true);
+                }
+            };
+            return row;
+        }
+
+        function openAlbumDetails(albumName) {
+            document.getElementById('v-albums').classList.add('hidden');
+            const targetView = document.getElementById('v-detail');
+            targetView.classList.remove('hidden');
+            document.getElementById('lbl-album-title').innerText = albumName;
+
+            const container = document.getElementById('list-album-tracks');
+            container.innerHTML = '';
+
+            currentTracklist.filter(t => t.album === albumName).forEach(track => {
+                container.appendChild(createSongRow(track, 'all'));
+            });
+        }
+
+        function triggerDeviceInput() {
+            document.getElementById('device-file-input').click();
+        }
+
+        function loadDeviceFiles(e) {
+            const files = e.target.files;
+            if(files.length === 0) return;
+
+            localDeviceTracks = [];
+            let tempTracks = [];
+
+            for(let i=0; i<files.length; i++) {
+                let file = files[i];
+                let trackName = file.name.replace(/\.[^/.]+$/, ""); 
+
+                tempTracks.push({
+                    title: trackName,
+                    album: "Almacenamiento Local",
+                    fileObject: file,
+                    cover: "album1.jpg" 
+                });
+            }
+
+            localDeviceTracks = tempTracks.sort((a, b) => a.title.localeCompare(b.title));
+
+            const container = document.getElementById('list-device-tracks');
+            container.innerHTML = '';
+
+            localDeviceTracks.forEach((localTrack, index) => {
+                container.appendChild(createSongRow(localTrack, 'device', index));
+            });
+        }
+
+        function mountLocalSong(idx) {
+            const track = localDeviceTracks[idx];
+            if(!track) return;
+
+            coreAudio.src = URL.createObjectURL(track.fileObject);
+            updateUI(track.title, track.album, track.cover);
+            playMusic();
+        }
+
+        function mountSong(index, triggerPlay) {
+            pointer = index;
+            const track = currentTracklist[pointer];
+
+            if(!track.file) {
+                alert(`Falta asignar la ruta del archivo MP3 para: "${track.title}"`);
+                return;
+            }
+
+            coreAudio.src = track.file;
+            updateUI(track.title, track.album, track.cover);
+
+            if(triggerPlay) playMusic();
+        }
+
+        function updateUI(title, album, cover) {
+            document.getElementById('mini-title').innerText = title;
+            document.getElementById('mini-album').innerText = album;
+            document.getElementById('mini-cover').style.backgroundImage = `url('${cover}')`;
+
+            document.getElementById('giant-title').innerText = title;
+            document.getElementById('giant-album').innerText = album;
+            document.getElementById('giant-cover').style.backgroundImage = `url('${cover}')`;
+            
+            updateMediaSessionMetadata(title, album, cover);
+        }
+
+        function playMusic() {
+            coreAudio.play().then(() => {
+                activePlay = true;
+                document.getElementById('mini-icon-play').className = "ri-pause-fill";
+                document.getElementById('giant-icon-play').className = "ri-pause-fill";
+                document.getElementById('giant-cover').classList.add('playing');
+                navigator.mediaSession.playbackState = "playing";
+            }).catch(e => console.log("Interacción requerida."));
+        }
+
+        function pauseMusic() {
+            coreAudio.pause();
+            activePlay = false;
+            document.getElementById('mini-icon-play').className = "ri-play-fill";
+            document.getElementById('giant-icon-play').className = "ri-play-fill";
+            document.getElementById('giant-cover').classList.remove('playing');
+            navigator.mediaSession.playbackState = "paused";
+        }
+
+        function togglePlay() {
+            if(activePlay) pauseMusic(); else playMusic();
+        }
+
+        function playNext() {
+            if(activeScope === "device") {
+                if(localDeviceTracks.length === 0) return;
+                pointer = (pointer + 1) % localDeviceTracks.length;
+                mountLocalSong(pointer);
+            } else {
+                pointer = (pointer + 1) % currentTracklist.length;
+                mountSong(pointer, true);
+            }
+        }
+
+        function playPrev() {
+            if(activeScope === "device") {
+                if(localDeviceTracks.length === 0) return;
+                pointer = (pointer - 1 + localDeviceTracks.length) % localDeviceTracks.length;
+                mountLocalSong(pointer);
+            } else {
+                pointer = (pointer - 1 + currentTracklist.length) % currentTracklist.length;
+                mountSong(pointer, true);
+            }
+        }
+
+        function setupMediaSession() {
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.setActionHandler('play', () => togglePlay());
+                navigator.mediaSession.setActionHandler('pause', () => togglePlay());
+                navigator.mediaSession.setActionHandler('previoustrack', () => playPrev());
+                navigator.mediaSession.setActionHandler('nexttrack', () => playNext());
+            }
+        }
+
+        function updateMediaSessionMetadata(title, album, cover) {
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: title,
+                    artist: 'Anuel AA',
+                    album: album,
+                    artwork: [{ src: cover, sizes: '512x512', type: 'image/jpg' }]
+                });
+            }
+        }
+
+        coreAudio.ontimeupdate = () => {
+            if (coreAudio.duration) {
+                const percent = (coreAudio.currentTime / coreAudio.duration) * 100;
+                slider.value = percent;
+                document.getElementById('lbl-time-current').innerText = parseTime(coreAudio.currentTime);
+                document.getElementById('lbl-time-total').innerText = parseTime(coreAudio.duration);
+            }
+        };
+
+        function seekTrack() {
+            coreAudio.currentTime = (slider.value / 100) * coreAudio.duration;
+        }
+
+        function parseTime(seconds) {
+            let min = Math.floor(seconds / 60);
+            let seg = Math.floor(seconds % 60);
+            return `${min}:${seg < 10 ? '0' : ''}${seg}`;
+        }
+
+        coreAudio.onended = () => playNext();
+        function openFullPlayer() { document.getElementById('player-spotify').classList.add('open'); }
+        function closeFullPlayer() { document.getElementById('player-spotify').classList.remove('open'); }
+
+        function changeTab(target) {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
+            document.querySelectorAll('.tab-item').forEach(t => t.className = 'tab-item');
+
+            if (target === 'home') {
+                document.getElementById('v-home').classList.remove('hidden');
+                document.getElementById('tab-home').classList.add('active');
+            } else if (target === 'albums') {
+                document.getElementById('v-albums').classList.remove('hidden');
+                document.getElementById('tab-albums').classList.add('active');
+            } else if (target === 'device') {
+                document.getElementById('v-device').classList.remove('hidden');
+                document.getElementById('tab-device').classList.add('active-device');
+            }
+        }
+
+        // ACTIVADOR DEL SERVICE WORKER (Para instalar la app)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+</body>
+</html>
