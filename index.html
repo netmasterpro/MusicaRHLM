@@ -236,7 +236,7 @@
     <audio id="audio-engine"></audio>
 
     <script>
-        // ARCHIVOS SUELTOS EN LA RAÍZ (SIN CARPETAS)
+        // LISTA DE CANCIONES SUELTAS EN LA RAÍZ
         let currentTracklist = [
             // 1. Real Hasta la Muerte (2018)
             { id: "rhlm-1", title: "Na' Nuevo", album: "Real Hasta la Muerte (2018)", file: "Anuel AA - Na_ Nuevo (Instrumental)(MP3_160K).mp3", cover: "album1.jpg", type: "server" },
@@ -375,6 +375,7 @@
 
         function buildAlbumsGrid() {
             const grid = document.getElementById('box-albums');
+            grid.innerHTML = ''; // Limpiar por seguridad
             staticAlbums.forEach(alb => {
                 let total = currentTracklist.filter(t => t.album === alb.title).length;
                 let div = document.createElement('div');
@@ -426,6 +427,32 @@
             currentTracklist.filter(t => t.album === albumName).forEach(track => {
                 container.appendChild(createSongRow(track, 'all'));
             });
+        }
+
+        // CONTROL DE PESTAÑAS (CORREGIDO)
+        function changeTab(target) {
+            // 1. Ocultar todas las vistas de contenido
+            document.getElementById('v-home').classList.add('hidden');
+            document.getElementById('v-albums').classList.add('hidden');
+            document.getElementById('v-device').classList.add('hidden');
+            document.getElementById('v-detail').classList.add('hidden');
+
+            // 2. Apagar los estilos activos del menú inferior
+            document.getElementById('tab-home').classList.remove('active');
+            document.getElementById('tab-albums').classList.remove('active');
+            document.getElementById('tab-device').classList.remove('active-device');
+
+            // 3. Encender la vista seleccionada por el usuario
+            if (target === 'home') {
+                document.getElementById('v-home').classList.remove('hidden');
+                document.getElementById('tab-home').classList.add('active');
+            } else if (target === 'albums') {
+                document.getElementById('v-albums').classList.remove('hidden');
+                document.getElementById('tab-albums').classList.add('active');
+            } else if (target === 'device') {
+                document.getElementById('v-device').classList.remove('hidden');
+                document.getElementById('tab-device').classList.add('active-device');
+            }
         }
 
         function triggerDeviceInput() {
@@ -584,22 +611,6 @@
         coreAudio.onended = () => playNext();
         function openFullPlayer() { document.getElementById('player-spotify').classList.add('open'); }
         function closeFullPlayer() { document.getElementById('player-spotify').classList.remove('open'); }
-
-        function changeTab(target) {
-            document.querySelectorAll('.view-section').forEach(v => v.classList.add('hidden'));
-            document.querySelectorAll('.tab-item').forEach(t => t.className = 'tab-item');
-
-            if (target === 'home') {
-                document.getElementById('v-home').classList.remove('hidden');
-                document.getElementById('tab-home').classList.add('active');
-            } else if (target === 'albums') {
-                document.getElementById('v-albums').classList.remove('hidden');
-                document.getElementById('tab-albums').classList.add('active');
-            } else if (target === 'device') {
-                document.getElementById('v-device').classList.remove('hidden');
-                document.getElementById('tab-device').classList.add('active-device');
-            }
-        }
 
         // ACTIVADOR DEL SERVICE WORKER (Para instalar la app)
         if ('serviceWorker' in navigator) {
